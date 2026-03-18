@@ -1,397 +1,382 @@
-# ENGSE207 Software Architecture — Final Lab Set 2
-## Microservices Scale-Up + Cloud Deployment (Railway)
+# ENGSE207 Software Architecture
 
-| | |
-|---|---|
-| **วิชา** | ENGSE207 Software Architecture |
-| **งาน** | Final Lab — ชุดที่ 2 |
-| **รูปแบบ** | งานสอบปฏิบัติกลุ่ม 2 คน |
-| **สมาชิก 1** | นายสิริ รัตนรินทร์ รหัส 67543210024-5 |
-| **สมาชิก 2** | นายปรานต์ มีเดช รหัส 67543210003-9 |
+## README — Final Lab Set 2: Microservices + Database per Service + Cloud Deployment
+
+> เอกสารฉบับนี้ใช้เป็น `README.md` สำหรับ repository ของ **Final Lab Set 1**  
+> นักศึกษาสามารถปรับแก้รายละเอียด เช่น ชื่อสมาชิก, ภาพ architecture, URL หรือคำอธิบายเพิ่มเติม ให้สอดคล้องกับงานจริงของกลุ่ม
 
 ---
 
-## สารบัญ
+## 1. ข้อมูลรายวิชาและสมาชิก
 
-1. [URL ของทุก Service บน Railway](#1-url-ของทุก-service-บน-railway)
-2. [Project Overview](#2-project-overview)
-3. [Architecture Diagram](#3-architecture-diagram)
-4. [3 Services และ 3 Databases](#4-3-services-และ-3-databases)
-5. [Gateway Strategy](#5-gateway-strategy)
-6. [วิธีรัน Local ด้วย Docker Compose](#6-วิธีรัน-local-ด้วย-docker-compose)
-7. [วิธี Deploy ขึ้น Railway](#7-วิธี-deploy-ขึ้น-railway)
-8. [Environment Variables](#8-environment-variables)
-9. [วิธีทดสอบด้วย curl และ Postman](#9-วิธีทดสอบด้วย-curl-และ-postman)
-10. [Known Limitations](#10-known-limitations)
+**รายวิชา:** ENGSE207 Software Architecture  
+**ชื่องาน:** Final Lab — ชุดที่ 2: Microservices + Database per Service + Cloud Deployment
 
----
+**สมาชิกในกลุ่ม**
 
-## 1. URL ของทุก Service บน Railway
+- ชื่อ-สกุล / รหัสนักศึกษา: นายวีราวัชร์ สุประดิษฐ์พงศ์ 67543210045-0
+- ชื่อ-สกุล / รหัสนักศึกษา: นายชยานันท์ เพชรรักษ์ 67543210016-1
 
-| Service | URL |
-|---|---|
-| **Auth Service** | https://auth-service-production-2f4d.up.railway.app |
-| **Task Service** | https://task-service-production-793b.up.railway.app |
-| **User Service** | https://user-task-production.up.railway.app |
+**Repository:** `final-lab-set1/`
 
 ---
 
-## 2. Project Overview
+## 2. ภาพรวมของระบบ
 
-Set 2 เป็นการต่อยอดจาก Set 1 โดยตรง โดยมีการเปลี่ยนแปลงหลัก 3 อย่าง
+Final Lab ชุดที่ 2 เป็นการพัฒนาระบบ Task Board Microservices ต่อจาก Set 1 โดยเพิ่มความสามารถดังนี้
 
-**Set 1 → Set 2:**
-
-| | Set 1 | Set 2 |
-|---|---|---|
-| Register | ❌ Seed Users only | ✅ มี Register API |
-| Services | Auth + Task + Log | Auth + Task + User |
-| Database | 1 Shared DB | 3 แยก DB (Database-per-Service) |
-| Deploy | Local + HTTPS | Railway Cloud |
-| Gateway | Nginx local | Frontend เรียก URL ตรง (Option A) |
-
-**สิ่งที่พัฒนาเพิ่มจาก Set 1:**
-- เพิ่ม `POST /api/auth/register` ใน Auth Service
-- เพิ่ม User Service สำหรับจัดการ profile
-- แยก DB เป็น auth-db, task-db, user-db
-- Deploy ทุก service ขึ้น Railway
+- เพิ่ม User Service
+- เพิ่ม Register API
+- เปลี่ยนจาก Shared Database → Database per Service
+- Deploy ระบบขึ้น Railway Cloud Platform
+  ระบบยังคงใช้
+- JWT Authentication
+- REST API communication
+- Docker Containerization
+  แต่ละ service มี database ของตัวเองเพื่อลด coupling ของระบบ
 
 ---
 
-## 3. Architecture Diagram
+## 3. วัตถุประสงค์ของงาน
 
+- งานนี้มีจุดมุ่งหมายเพื่อฝึกให้นักศึกษาสามารถ
+- ออกแบบระบบแบบ Microservices Architecture
+- แยก Database ต่อ Service
+- ออกแบบ Authentication ด้วย JWT
+- สร้างระบบ User Management
+- Deploy Microservices บน Cloud Platform
+- ออกแบบระบบที่สามารถ scale ได้ในอนาคต
+
+---
+
+## 4. Architecture Overview
+
+> ให้วางภาพ architecture diagram ของกลุ่มไว้ในส่วนนี้
+
+```text
+Client (Browser / Postman)
+        │
+        │ HTTPS
+        ▼
+ ┌─────────────────┐
+ │   Auth Service  │
+ │   (Login/Register)
+ └────────┬────────┘
+          │
+        auth-db
+
+ ┌─────────────────┐
+ │   User Service  │
+ │   (Profile API)
+ └────────┬────────┘
+          │
+        user-db
+
+ ┌─────────────────┐
+ │   Task Service  │
+ │   (Task CRUD)
+ └────────┬────────┘
+          │
+        task-db
 ```
-Internet / Browser / Postman
-    │
-    ├──▶ https://auth-service-production-2f4d.up.railway.app
-    │         │
-    │         ▼
-    │    ┌─────────────────┐     ┌──────────────┐
-    │    │  Auth Service   │────▶│   auth-db    │
-    │    │  POST /register │     │  users table │
-    │    │  POST /login    │     │  logs  table │
-    │    │  GET  /verify   │     └──────────────┘
-    │    │  GET  /me       │
-    │    └─────────────────┘
-    │
-    ├──▶ https://task-service-production-793b.up.railway.app
-    │         │
-    │         ▼
-    │    ┌─────────────────┐     ┌──────────────┐
-    │    │  Task Service   │────▶│   task-db    │
-    │    │  GET    /tasks  │     │  tasks table │
-    │    │  POST   /tasks  │     │  logs  table │
-    │    │  PUT    /tasks  │     └──────────────┘
-    │    │  DELETE /tasks  │
-    │    │  [JWT required] │
-    │    └─────────────────┘
-    │
-    └──▶ https://user-task-production.up.railway.app
-              │
-              ▼
-         ┌─────────────────┐     ┌──────────────────────┐
-         │  User Service   │────▶│      user-db         │
-         │  GET  /users/me │     │  user_profiles table │
-         │  PUT  /users/me │     │  logs  table         │
-         │  GET  /users    │     └──────────────────────┘
-         │  [JWT required] │
-         └─────────────────┘
 
-JWT_SECRET ใช้ร่วมกันทุก service
-user_id ใช้เป็น logical reference ระหว่าง databases
-```
+### Services ที่ใช้ในระบบ
 
-### Request Flow — Register → Login → Create Task
+- **Auth Service** — Register, Login, JWT
+- **User Service** — User profile management
+- **PostgreSQL** — Database per service
+- **Task-service** — Task CRUD
 
-```
-1. Browser ──POST /api/auth/register──▶ Auth Service
-2. Auth Service ──INSERT INTO users──▶ auth-db
-3. Auth Service ──jwt.sign({ sub, email, role })──▶ return JWT
+---
 
-4. Browser ──POST /api/tasks + Bearer token──▶ Task Service
-5. Task Service ──jwt.verify(token, JWT_SECRET)──▶ valid
-6. Task Service ──INSERT INTO tasks WHERE user_id = sub──▶ task-db
+## 5. ความแตกต่างจาก Set 1
 
-7. Browser ──GET /api/users/me + Bearer token──▶ User Service
-8. User Service ──jwt.verify(token, JWT_SECRET)──▶ valid
-9. User Service ──SELECT/INSERT user_profiles WHERE user_id = sub──▶ user-db
+Feature │ Set 1 │ Set 2 │
+Authentication│ Login only │ Register + Login │
+Database │ Shared DB │Database per Service │
+Services │ auth, task, log │auth, task, user │
+Deployment │ Local Docker │ Railway Cloud │
+Logging │Lightweight logging│ simplified │
+
+---
+
+## 6. โครงสร้าง Repository
+
+```text
+final-lab-set1/
+├── README.md
+├── TEAM_SPLIT.md
+├── INDIVIDUAL_REPORT_[studentid].md
+├── docker-compose.yml
+├── .env.example
+├── auth-service/
+├── task-service/
+├── user-service/
+├── db/
+├── scripts/
+└── screenshots/
 ```
 
 ---
 
-## 4. 3 Services และ 3 Databases
+## 7. เทคโนโลยีที่ใช้
 
-### Database-per-Service Pattern
-
-ใน Set 2 แต่ละ service มี database เป็นของตัวเอง ไม่แชร์กัน
-
-**auth-db** — เก็บข้อมูล authentication
-```
-users table: id, username, email, password_hash, role, created_at, last_login
-logs  table: id, level, event, user_id, message, meta, created_at
-```
-
-**task-db** — เก็บข้อมูล tasks
-```
-tasks table: id, user_id, title, description, status, priority, created_at, updated_at
-logs  table: id, level, event, user_id, message, meta, created_at
-```
-
-**user-db** — เก็บข้อมูล profile
-```
-user_profiles table: id, user_id, username, email, role, display_name, bio, avatar_url, updated_at
-logs          table: id, level, event, user_id, message, meta, created_at
-```
-
-### การเชื่อมโยงข้อมูลระหว่าง Databases
-
-ไม่มี Foreign Key ข้าม database ใน Set 2 ใช้ **logical reference** แทน
-
-```
-auth-db.users.id = 1
-task-db.tasks.user_id = 1      ← logical reference
-user-db.user_profiles.user_id = 1  ← logical reference
-```
-
-`user_id` ที่ใช้ใน task-db และ user-db คือค่าเดียวกับ `auth-db.users.id` โดย service แต่ละตัวอ่านค่านี้จาก JWT payload (`sub`)
+- Node.js
+- Express.js
+- PostgreSQL
+- Docker
+- Docker Compose
+- JWT Authentication
+- bcryptjs
+- Railway Cloud Platform
+- HTML / CSS / JavaScript
 
 ---
 
-## 5. Gateway Strategy
+## 8. การตั้งค่าและการรันระบบ
 
-เลือก **Option A — Frontend เรียก URL ของแต่ละ service โดยตรง**
-
-```javascript
-// frontend/config.js
-window.APP_CONFIG = {
-  AUTH_URL: 'https://auth-service-production-2f4d.up.railway.app',
-  TASK_URL: 'https://task-service-production-793b.up.railway.app',
-  USER_URL: 'https://user-task-production.up.railway.app'
-};
-```
-
-**เหตุผลที่เลือก Option A:**
-- ง่ายที่สุดและเหมาะกับเวลาสอบที่จำกัด
-- ไม่ต้อง deploy Nginx เพิ่มบน Railway
-- ลด complexity และจุดที่อาจเกิด error
-- Railway ให้ HTTPS ทุก service อยู่แล้ว ไม่จำเป็นต้องมี TLS termination แยก
-
-**ข้อจำกัดของ Option A:**
-- Frontend ต้องรู้ URL ของทุก service
-- ถ้า URL เปลี่ยนต้องแก้ config.js และ redeploy frontend
-
-**ข้อกำหนดที่ปฏิบัติตามครบ:**
-- JWT_SECRET เหมือนกันทุก service ✅
-- Task Service ปฏิเสธ request ที่ไม่มี JWT → 401 ✅
-- User Service ปฏิเสธ request ที่ไม่มี JWT → 401 ✅
-- GET /api/users เป็น admin only ✅
-- Auth Service ทำงานได้โดยไม่ต้องมี JWT สำหรับ register, login, health ✅
-
----
-
-## 6. วิธีรัน Local ด้วย Docker Compose
-
-### ขั้นตอนที่ 1 — Clone และเข้าโฟลเดอร์
+### 8.1 Clone Repository
 
 ```bash
-git clone <your-repo-url>
-cd engse207-final-lab2-675432100039-675432100245
+git clone <repo-url>
+cd final-lab-set2
 ```
 
-### ขั้นตอนที่ 2 — สร้างไฟล์ .env
+### 8.2 สร้างไฟล์ `.env`
+
+คัดลอกจาก `.env.example` แล้วกำหนดค่าตามต้องการ เช่น
+
+```env
+JWT_SECRET=engse207-super-secret
+
+AUTH_DB=authdb
+TASK_DB=taskdb
+USER_DB=userdb
+```
+
+### 8.3 รันระบบด้วย
 
 ```bash
-cp .env.example .env
-```
 
-### ขั้นตอนที่ 3 — Build และ Start
-
-```bash
-docker compose up --build
-```
-
-รอจนเห็น log:
-```
-[auth-db] Tables initialized ✅
-[auth-service] Running on port 3001
-[task-db] Tables initialized ✅
-[task-service] Running on port 3002
-[user-db] Tables initialized ✅
-[user-service] Running on port 3003
-```
-
-### ขั้นตอนที่ 4 — ทดสอบ Local
-
-| Service | URL |
-|---|---|
-| Auth | http://localhost:3001 |
-| Task | http://localhost:3002 |
-| User | http://localhost:3003 |
-
-### Reset ฐานข้อมูล
-
-```bash
 docker compose down -v
 docker compose up --build
+
+```
+
+หลังจากรันสำเร็จ services จะเปิดที่
+
+```bash
+
+Auth Service : http://localhost:3001
+Task Service : http://localhost:3002
+User Service : http://localhost:3003
+
+```
+
+## 9. Authentication Flow
+
+ระบบใช้ JWT Token สำหรับ authentication
+ขั้นตอนการทำงาน
+```bash
+##1. ผู้ใช้สมัครสมาชิกผ่าน
+POST /api/auth/register
+
+## 2. ผู้ใช้ login
+POST /api/auth/login
+
+## 3. ระบบจะสร้าง JWT Token
+## 4.Client ต้องส่ง Token ใน header
+Authorization: Bearer <JWT_TOKEN>
+
+## 5. Services อื่น ๆ จะตรวจสอบ JWT ก่อนอนุญาตให้เข้าถึงข้อมูล
 ```
 
 ---
 
-## 7. วิธี Deploy ขึ้น Railway
+## 10. API Summary
 
-### Auth Service
+Auth Service
+```bash
+#Register
+POST /api/auth/register
 
-1. Railway → **New Project** → **Deploy from GitHub** → เลือก repo
-2. Settings → **Root Directory** = `auth-service`
-3. เพิ่ม **PostgreSQL** → ตั้งชื่อ `auth-db`
-4. Variables → เพิ่ม environment variables
-5. Settings → Networking → **Generate Domain**
+#Login
+POST /api/auth/login
 
-### Task Service
+#Get Current User
+GET /api/auth/me
 
-1. ใน Project เดียวกัน → **+ New** → **GitHub Repo**
-2. Settings → **Root Directory** = `task-service`
-3. เพิ่ม **PostgreSQL** → ตั้งชื่อ `task-db`
-4. Variables → เพิ่ม environment variables
-5. Generate Domain
+```
 
-### User Service
+User Service
 
-1. **+ New** → **GitHub Repo**
-2. Settings → **Root Directory** = `user-service`
-3. เพิ่ม **PostgreSQL** → ตั้งชื่อ `user-db`
-4. Variables → เพิ่ม environment variables
-5. Generate Domain
+```bash
+#Get User Profile
+GET /api/users/me
 
+#Update Profile
+PUT /api/users/me
+
+#Admin List Users
+GET /api/users
+
+```
+
+Task Service
+
+```bash
+#Create Task
+POST /api/tasks
+
+#Get Tasks
+GET /api/tasks
+
+#Update Task
+PUT /api/tasks/:id
+
+#Delete Task
+DELETE /api/tasks/:id
+```
 ---
 
-## 8. Environment Variables
+## 11. Cloud Deployment (Railway)
 
-### Auth Service
-```env
-DATABASE_URL   = ${{Postgres.DATABASE_URL}}
-JWT_SECRET     = engse207-super-secret-set2-2024
-JWT_EXPIRES_IN = 1h
-PORT           = 3001
-NODE_ENV       = production
+ระบบถูก Deploy บน Railway Cloud Platform
+แต่ละ service ถูก deploy แยกกัน
+```
+Auth Service
+Task Service
+User Service
+PostgreSQL Databases
 ```
 
-### Task Service
-```env
-DATABASE_URL = ${{Postgres.DATABASE_URL}}
-JWT_SECRET   = engse207-super-secret-set2-2024
-PORT         = 3002
-NODE_ENV     = production
+Environment Variables ที่ใช้
+
 ```
-
-### User Service
-```env
-DATABASE_URL = ${{Postgres.DATABASE_URL}}
-JWT_SECRET   = engse207-super-secret-set2-2024
-PORT         = 3003
-NODE_ENV     = production
-```
-
-> ⚠️ JWT_SECRET ต้องเหมือนกันทุก service เพื่อให้ verify token ได้
-
----
-
-## 9. วิธีทดสอบด้วย curl และ Postman
-
-### Register
-```bash
-curl -X POST https://auth-service-production-2f4d.up.railway.app/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"testuser","email":"testuser@example.com","password":"123456"}'
-```
-
-### Login → เก็บ token
-```bash
-TOKEN=$(curl -s -X POST https://auth-service-production-2f4d.up.railway.app/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"testuser@example.com","password":"123456"}' | \
-  python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
-```
-
-### Auth Me
-```bash
-curl https://auth-service-production-2f4d.up.railway.app/api/auth/me \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-### Get Profile
-```bash
-curl https://user-task-production.up.railway.app/api/users/me \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-### Update Profile
-```bash
-curl -X PUT https://user-task-production.up.railway.app/api/users/me \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $TOKEN" \
-  -d '{"display_name":"Test User","bio":"Hello from Set 2"}'
-```
-
-### Create Task
-```bash
-curl -X POST https://task-service-production-793b.up.railway.app/api/tasks \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"title":"My first cloud task","description":"Deploy on Railway","status":"TODO","priority":"high"}'
-```
-
-### Get Tasks
-```bash
-curl https://task-service-production-793b.up.railway.app/api/tasks \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-### Test 401 (ไม่มี JWT)
-```bash
-curl https://task-service-production-793b.up.railway.app/api/tasks
-```
-
-### Test admin-only (403/200)
-```bash
-# Member token → 403
-curl https://user-task-production.up.railway.app/api/users \
-  -H "Authorization: Bearer $TOKEN"
-
-# Admin token → 200
-ADMIN_TOKEN=$(curl -s -X POST https://auth-service-production-2f4d.up.railway.app/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@lab.local","password":"adminpass"}' | \
-  python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
-
-curl https://user-task-production.up.railway.app/api/users \
-  -H "Authorization: Bearer $ADMIN_TOKEN"
+DATABASE_URL
+JWT_SECRET
 ```
 
 ---
+## 12. การทดสอบระบบ
 
-## 10. Known Limitations
+การทดสอบทำผ่าน Postman
+ตัวอย่างขั้นตอน
 
-**No Foreign Key ข้าม Database**
-ใน Database-per-Service pattern ไม่สามารถมี Foreign Key constraint ข้าม database ได้ ดังนั้น `user_id` ใน task-db และ user-db เป็นแค่ logical reference ไม่มี referential integrity enforcement หาก user ถูกลบออกจาก auth-db ข้อมูลใน task-db และ user-db จะยังคงอยู่
+- 1. Register user
+- 2. Login user
+- 3. เรียก API /auth/me
+- 4. เรียก /users/me
+- 5. สร้าง task
+- 6. ดูรายการ task
+- 7. แก้ไข task
+- 8. ลบ task
+- 9. ทดสอบ API ที่ต้องใช้ JWT
+- 10. ทดสอบ admin permissions
 
-**No Register for Admin**
-Register API จะสร้าง user ด้วย role `member` เสมอ การสร้าง admin ต้องทำผ่าน SQL query โดยตรงใน Railway database console
+---
 
-**No Refresh Token**
-JWT หมดอายุใน 1 ชั่วโมง user ต้อง login ใหม่ ไม่มี silent refresh mechanism
+## 13. Gateway Strategy
 
-**Profile Auto-Create**
-User Service สร้าง profile อัตโนมัติเมื่อเรียก GET /api/users/me ครั้งแรก ซึ่งอาจทำให้ response ครั้งแรกช้ากว่าปกติเล็กน้อย
+ใน Phase 5 ของโปรเจกต์นี้ ทีมได้เลือกใช้ **Option A: Frontend เรียก URL ของแต่ละ service โดยตรง**
 
-**No Cross-Service Communication**
-Services ไม่ติดต่อกันโดยตรง (ยกเว้น log) ข้อมูลระหว่าง service เชื่อมกันผ่าน JWT payload เท่านั้น ทำให้ถ้า user เปลี่ยน username ใน auth-db ข้อมูลใน user-db จะไม่ sync อัตโนมัติ
+### เหตุผลในการเลือก
 
-**Log Service ถูกลบออก**
-Set 2 ไม่มี Log Service แล้ว frontend logs.html จาก Set 1 จะไม่ทำงานบน Set 2 เพราะไม่มี `/api/logs/` endpoint
+วิธีนี้เป็นวิธีที่ง่ายที่สุดในการ deploy ระบบในสภาพแวดล้อม Cloud เนื่องจากไม่จำเป็นต้องตั้งค่า API Gateway หรือ Reverse Proxy เพิ่มเติม ทำให้สามารถลดความซับซ้อนของระบบและลดขั้นตอนในการ deploy
 
+Frontend จะทำหน้าที่เรียก API ของแต่ละ service โดยตรงผ่าน URL ที่กำหนดไว้ในไฟล์ configuration
 
+### ตัวอย่างการตั้งค่าใน Frontend
 
+```javascript
+window.APP_CONFIG = {
+  AUTH_URL: 'https://auth-service-production.up.railway.app',
+  TASK_URL: 'https://task-service-production.up.railway.app',
+  USER_URL: 'https://user-service-production.up.railway.app'
+};
 
+```
+---
 
-<img src="screenshots/aaa.jpg" width=200%>
+## 14. Screenshots
+
+ภาพการทดสอบอยู่ในโฟลเดอร์ `screenshots/` ประกอบด้วย
+
+- `01_railway_dashboard.png`
+![alt text](screenshot/1.png)
+- `02_auth_register_cloud.png`
+![alt text](screenshot/2.png)
+- `03_auth_login_cloud.png`
+![alt text](screenshot/3.png)
+- `04_auth_me_cloud.png`
+![alt text](screenshot/4.png)
+- `05_user_me_cloud.png`
+![alt text](screenshot/5.png)
+- `06_user_update_cloud.png`
+![alt text](screenshot/6.png)
+- `07_task_create_cloud.png`
+![alt text](screenshot/7.png)
+- `08_task_list_cloud.png`
+![alt text](screenshot/8.png)
+- `09_protected_401_check.png`
+![alt text](screenshot/9.png)
+- `10_member_forbidden_403.png`
+![alt text](screenshot/10.png)
+- `11_admin_users_success.png`
+## ไม่มีจ๊ะอีอ้วน
+- `12_readme_architecture.png`
+![alt text](screenshot/12.png)
+
+---
+
+## 15. การแบ่งงานของทีม
+
+รายละเอียดการแบ่งงานอยู่ในไฟล์
+
+- `TEAM_SPLIT.md`
+
+รายงานรายบุคคลอยู่ในไฟล์
+
+- `INDIVIDUAL_REPORT_[studentid].md`
+
+---
+
+## 16. ปัญหาที่พบระหว่างทำงาน
+
+- `ตัวอย่างปัญหาที่พบระหว่างการพัฒนา`
+- `JWT secret ไม่ตรงกันระหว่าง services`
+- `Database connection ผิดพลาดตอน deploy`
+- `Service บางตัว start ก่อน database ทำให้ connection fail`
+- `CORS configuration ตอนเรียก API จาก frontend`
+- `การ deploy หลาย service บน Railway`
+
+---
+
+## 17. ข้อจำกัดของระบบ
+
+- `ยังไม่มี API Gateway เต็มรูปแบบ`
+- `ยังไม่มี centralized logging`
+- `ยังไม่มี service discovery`
+- `ยังไม่ได้ใช้ container orchestration เช่น Kubernetes`
+- `ระบบนี้เป็น ตัวอย่าง Microservices สำหรับการเรียนรู้ระดับพื้นฐาน`
+
+---
+
+## 18. สรุป
+
+### Final Lab Set 2 แสดงให้เห็นการพัฒนาระบบจาก`
+```bash
+Shared Database Architecture
+```
+
+### ไปสู่
+```bash
+Microservices + Database per Service
+```
+
+### ซึ่งช่วยให้
+- `ลด coupling ของระบบ`
+- `เพิ่มความสามารถในการ scale`
+- `แยก responsibility ของ service ชัดเจน`
+
+ระบบนี้สามารถต่อยอดไปสู่ Production Microservices Architecture ได้ในอนาคต

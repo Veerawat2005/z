@@ -1,59 +1,126 @@
 # TEAM_SPLIT.md
 
-## Team Members
-- 67543210003-9 นาย ปรานต์ มีเดช
-- 67543210024-5 นาย สิริ รัตนรินทร์
+## ข้อมูลกลุ่ม
+- กลุ่มที่: 3
+- รายวิชา: ENGSE207 Software Architecture
 
+## รายชื่อสมาชิก
+- 67543210045-0 นายวีราวัชร์ สุประดิษฐ์พงศ์
+- 67543210016-1 นายชยานันท์   เพชรรักษ์
 
-## Work Allocation
-### Student 1: นาย ปรานต์ มีเดช
+## การแบ่งงานหลัก
 
-- รับผิดชอบ **Auth Service** ทั้งหมด
-  - เพิ่ม `POST /api/auth/register` ใหม่จาก Set 1
-  - `POST /api/auth/login`, `GET /api/auth/verify`, `GET /api/auth/me`
-  - ปรับ `db.js` ให้รองรับ `DATABASE_URL` สำหรับ Railway
-- รับผิดชอบ **Task Service** ทั้งหมด
-  - CRUD Tasks + JWT middleware
-  - ปรับ `db.js` ให้รองรับ `DATABASE_URL`
-- รับผิดชอบ **User Service** (สร้างใหม่ทั้งหมด)
-  - `GET /api/users/me` พร้อม auto-create profile
-  - `PUT /api/users/me`
-  - `GET /api/users` (admin only)
-- รับผิดชอบ **DB Schema** ของทุก service
-  - `auth-service/init.sql`, `task-service/init.sql`, `user-service/init.sql`
-- รับผิดชอบ **docker-compose.yml** สำหรับ local testing
-- รับผิดชอบ **Dockerfile** ของทุก service
+### สมาชิกคนที่ 1: นายวีราวัชร์ สุประดิษฐ์พงศ์
+รับผิดชอบงานหลักดังต่อไปนี้
+- การพัฒนา Microservices และการตั้งค่า Backend Infrastructure ของระบบ โดยมีรายละเอียดดังนี้
 
-### Student 2: นาย สิริ รัตนรินทร์
+# การพัฒนา Service หลักของระบบ
+- ออกแบบและพัฒนา Auth Service
+- พัฒนา User Service
+- พัฒนา Task Service
+- ออกแบบโครงสร้าง API สำหรับแต่ละ service
 
-- รับผิดชอบ **Deploy ขึ้น Railway** ทั้ง 3 services
-  - Auth Service + auth-db
-  - Task Service + task-db
-  - User Service + user-db
-  - ตั้งค่า Environment Variables ทุก service
-  - Generate Domain ทุก service
-- รับผิดชอบ **Integration Testing บน Cloud**
-  - ทดสอบ T1–T10 ทุกข้อบน Railway URL จริง
-  - ทดสอบ Register, Login, JWT flow end-to-end
-  - ทดสอบ 401, 403 scenarios
-- รับผิดชอบ **README.md** และ **TEAM_SPLIT.md**
-- รับผิดชอบ **Screenshots** ทุกรูป
+# การออกแบบระบบฐานข้อมูล
+- ออกแบบ schema ของฐานข้อมูลสำหรับแต่ละ service
+- แยกฐานข้อมูลตามแนวคิด Database per Service
+- จัดการการเชื่อมต่อระหว่าง service กับ PostgreSQL
 
-## Shared Responsibilities
+# การพัฒนา Authentication System
+- พัฒนา Register API
+- พัฒนา Login API
+- สร้างและตรวจสอบ JWT Token
+- จัดการ middleware สำหรับตรวจสอบสิทธิ์การเข้าถึง API
 
-- ทดสอบ Test Cases บางข้อร่วมกัน
-- Debug ปัญหาที่เกิดขึ้นระหว่าง deploy
-- Architecture diagram และภาพรวมระบบ
+# การพัฒนา API และ Business Logic
+- พัฒนา API สำหรับจัดการ Task (CRUD)
+- พัฒนา API สำหรับจัดการ User Profile
+- พัฒนา API สำหรับตรวจสอบสิทธิ์ผู้ใช้งาน
 
-## Reason for Work Split
+# การตั้งค่า Environment และ Container
+- สร้าง Dockerfile สำหรับแต่ละ service
+- ตั้งค่า Docker Compose
+- จัดการ Environment Variables ของระบบ
+- แก้ไขปัญหาการเชื่อมต่อระหว่าง container
 
-แบ่งงานตาม skill และบทบาทที่ถนัด โดย Student 1 รับผิดชอบด้าน Development เขียน code ทุกส่วนตั้งแต่ service logic จนถึง DB schema ส่วน Student 2 รับผิดชอบด้าน Cloud Deployment และ Testing นำ code ที่ Student 1 เขียนไป deploy บน Railway และทดสอบ end-to-end บน Cloud จริง
+# การ Deploy ระบบ
+- Deploy services ขึ้น Railway Cloud Platform
+- ตั้งค่า environment variables สำหรับ production
+- เชื่อมต่อ service กับ database บน cloud
 
-การแบ่งแบบนี้ทำให้งานไหลต่อเนื่องกัน Student 1 พัฒนาและทดสอบ local ก่อน จากนั้น Student 2 นำขึ้น Cloud และทดสอบในสภาพแวดล้อมจริง
+### สมาชิกคนที่ 2: [นายชยานันท์   เพชรรักษ์]
+รับผิดชอบงานหลักดังต่อไปนี้
+- รับผิดชอบงานหลักในส่วนของ การทดสอบระบบ การตรวจสอบการทำงาน และการจัดทำเอกสารประกอบโครงงาน โดยมีรายละเอียดดังนี้
 
-## Integration Notes
+# การทดสอบระบบ (System Testing)
+- ทดสอบ API ของทุก service ผ่าน Postman
+- ตรวจสอบการทำงานของระบบ Authentication
+- ทดสอบการใช้งาน JWT Token ระหว่าง services
+- ทดสอบการเข้าถึง API ที่ต้องมีสิทธิ์ผู้ใช้
+- ตรวจสอบการตอบสนองของระบบในกรณี error
 
-1. **JWT_SECRET** — ค่าเดียวกันที่ Student 1 กำหนดใน code และ Student 2 ตั้งใน Railway Variables
-2. **DATABASE_URL pattern** — Student 1 เขียน `db.js` ให้รองรับ `DATABASE_URL` เพื่อให้ Student 2 สามารถ deploy บน Railway ได้
-3. **Railway URLs** — Student 2 นำ URL จาก Railway มาใส่ใน `frontend/config.js` และ README
+# การทดสอบ End-to-End
+- ทดสอบ flow การใช้งานตั้งแต่
+- Register
+- Login
+- Create Task
+- Update Task
+- Delete Task
+- ตรวจสอบความถูกต้องของข้อมูลที่จัดเก็บในฐานข้อมูล
+- ตรวจสอบการทำงานของระบบหลัง deploy
 
+# การทดสอบความปลอดภัยของ API
+- ทดสอบกรณี ไม่มี JWT Token
+- ทดสอบกรณี JWT ไม่ถูกต้อง
+- ตรวจสอบ response code ของ API เช่น
+- 200 OK
+- 401 Unauthorized
+- 403 Forbidden
+
+# การจัดทำเอกสารระบบ
+- จัดทำ README.md
+- จัดทำ Architecture Description
+- จัดทำ API Summary
+- สรุปขั้นตอนการติดตั้งและการใช้งานระบบ
+
+# การจัดทำหลักฐานการทดสอบ
+- จัดทำ screenshots ของการทดสอบระบบ
+- จัดเตรียมภาพสำหรับรายงาน เช่น
+- login success
+- API testing
+- task operations
+- cloud deployment
+
+# การตรวจสอบความสมบูรณ์ของระบบ
+- ตรวจสอบว่า services สามารถทำงานร่วมกันได้
+- ตรวจสอบ configuration ก่อนส่งงาน
+- ตรวจสอบ repository structure และไฟล์ที่ต้องส่ง
+
+## งานที่ดำเนินการร่วมกัน
+สมาชิกทั้งสองคนได้ร่วมกันดำเนินการในส่วนสำคัญของโครงงานดังต่อไปนี้
+- ออกแบบ Architecture ของระบบ Microservices
+- วางโครงสร้าง repository ของโครงการ
+- ทดสอบระบบร่วมกันในขั้นตอนสุดท้าย
+- ตรวจสอบความถูกต้องของ API
+- ปรับปรุงเอกสาร README ให้ครบถ้วน
+- จัดเตรียม screenshots สำหรับการส่งงาน
+
+## เหตุผลในการแบ่งงาน
+การแบ่งงานของกลุ่มนี้ใช้แนวทาง แบ่งตามบทบาทของการพัฒนาระบบ (Role-based responsibility)
+
+สมาชิกคนที่ 1 รับผิดชอบด้าน การพัฒนา backend และการตั้งค่าระบบ
+สมาชิกคนที่ 2 รับผิดชอบด้าน การทดสอบระบบ การตรวจสอบการทำงาน และการจัดทำเอกสาร
+
+แนวทางนี้ช่วยให้การทำงานมีความชัดเจน และสามารถพัฒนาระบบได้อย่างมีประสิทธิภาพ
+
+## สรุปการเชื่อมโยงงานของสมาชิก
+การทำงานของสมาชิกทั้งสองคนมีการเชื่อมโยงกันดังนี้
+
+- 1. สมาชิกคนที่ 1 พัฒนา services และ API ของระบบ
+
+- 2. สมาชิกคนที่ 2 ทำการทดสอบ API และตรวจสอบผลลัพธ์
+
+- 3. เมื่อพบปัญหาในการทดสอบ สมาชิกคนที่ 2 จะรายงานเพื่อให้สมาชิกคนที่ 1 แก้ไข
+
+- 4. หลังจากระบบทำงานถูกต้องแล้ว สมาชิกคนที่ 2 จะจัดทำเอกสารและรวบรวม screenshots เพื่อใช้ในการส่งงาน
+
+รูปแบบการทำงานนี้ช่วยให้ระบบมีการตรวจสอบคุณภาพก่อนส่ง และทำให้โครงงานมีความสมบูรณ์มากขึ้น
